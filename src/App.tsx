@@ -1,12 +1,15 @@
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { FileUpload } from '@/components/FileUpload';
 import { DataInsights } from '@/components/DataInsights';
-import { Chat } from '@/components/Chat';
+import { Dashboard } from '@/components/Dashboard';
+import { AdvancedDashboard } from '@/components/AdvancedDashboard';
+import { AdvancedChat } from '@/components/AdvancedChat';
+import { Footer } from '@/components/Footer';
 import { useFileUpload } from '@/hooks/useFileUpload';
-import { useChat } from '@/hooks/useChat';
+import { useAdvancedChat } from '@/hooks/useAdvancedChat';
 import { 
   BarChart3, 
-  Brain, 
+  Brain,
   FileText, 
   Upload, 
   Sparkles,
@@ -17,6 +20,8 @@ import {
 } from 'lucide-react';
 
 function App() {
+  const [showFullDashboard, setShowFullDashboard] = useState(false);
+  const [showAdvancedDashboard, setShowAdvancedDashboard] = useState(false);
   const { 
     uploadedFile, 
     isUploading, 
@@ -26,7 +31,7 @@ function App() {
     clearFile 
   } = useFileUpload();
 
-  const { messages, isTyping, sendMessage, clearChat } = useChat(uploadedFile, analysis);
+  const { messages, isTyping, sendMessage, clearChat } = useAdvancedChat(uploadedFile, analysis);
 
   const handleFileUpload = useCallback(async (file: File) => {
     try {
@@ -38,6 +43,27 @@ function App() {
 
   return (
     <div className="min-h-screen bg-black text-white overflow-x-hidden">
+      {/* Show Advanced Dashboard if requested */}
+      {showAdvancedDashboard && uploadedFile && analysis && (
+        <AdvancedDashboard 
+          analysis={analysis}
+          uploadedFile={uploadedFile}
+          onBack={() => setShowAdvancedDashboard(false)}
+        />
+      )}
+
+      {/* Show Full Dashboard if requested */}
+      {showFullDashboard && uploadedFile && analysis && (
+        <Dashboard 
+          analysis={analysis}
+          uploadedFile={uploadedFile}
+          onBack={() => setShowFullDashboard(false)}
+        />
+      )}
+
+      {/* Show Main UI if not in full dashboard mode */}
+      {!showFullDashboard && !showAdvancedDashboard && (
+        <>
       {/* Background Effects */}
       <div className="fixed inset-0 pointer-events-none">
         <div className="absolute top-0 left-1/4 w-96 h-96 bg-white/[0.02] rounded-full blur-3xl" />
@@ -165,7 +191,11 @@ function App() {
                     <p className="text-sm text-white/50">AI-powered analysis of {uploadedFile.name}</p>
                   </div>
                 </div>
-                <DataInsights analysis={analysis} />
+                <DataInsights 
+                  analysis={analysis}
+                  onViewFullDashboard={() => setShowFullDashboard(true)}
+                  onViewAdvancedDashboard={() => setShowAdvancedDashboard(true)}
+                />
               </div>
 
               {/* Right Column - Chat */}
@@ -179,7 +209,7 @@ function App() {
                     <p className="text-sm text-white/50">Ask questions about your data</p>
                   </div>
                 </div>
-                <Chat
+                <AdvancedChat
                   messages={messages}
                   isTyping={isTyping}
                   onSendMessage={sendMessage}
@@ -238,27 +268,10 @@ function App() {
         </section>
       )}
 
-      {/* Footer */}
-      <footer className="py-8 px-4 sm:px-6 lg:px-8 border-t border-white/5">
-        <div className="max-w-7xl mx-auto">
-          <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center">
-                <BarChart3 className="w-4 h-4 text-white" />
-              </div>
-              <span className="font-semibold text-white">DataInsight AI</span>
-            </div>
-            <p className="text-sm text-white/40">
-              Transform your business data into actionable insights
-            </p>
-            <div className="flex items-center gap-4 text-sm text-white/40">
-              <span>Powered by AI</span>
-              <span>•</span>
-              <span>Built for Businesses</span>
-            </div>
-          </div>
-        </div>
-      </footer>
+      {/* Footer with Owner Information */}
+      <Footer />
+        </>
+      )}
     </div>
   );
 }

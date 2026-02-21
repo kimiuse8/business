@@ -50,3 +50,55 @@ export interface AnalysisResult {
     nullValues: number;
   };
 }
+
+export type ChartType = 
+  | 'bar' 
+  | 'line' 
+  | 'pie' 
+  | 'scatter' 
+  | 'area' 
+  | 'histogram' 
+  | 'heatmap' 
+  | 'boxplot'
+  | 'violin'
+  | 'waterfall'
+  | 'funnel'
+  | 'gauge'
+  | 'treemap'
+  | 'sunburst';
+
+export type DashboardType = 
+  | 'executive' 
+  | 'analytical' 
+  | 'operational' 
+  | 'financial' 
+  | 'performance'
+  | 'comparative'
+  | 'predictive'
+  | 'custom';
+
+export interface DashboardConfig {
+  type: DashboardType;
+  charts: ChartType[];
+  title: string;
+  description: string;
+  columns: string[];
+  refreshRate?: number;
+}
+
+export interface PPTXReport {
+  fileName: string;
+  createdAt: Date;
+  totalPages: number;
+  status: 'generating' | 'ready' | 'error';
+  downloadUrl?: string;
+  error?: string;
+}
+
+export interface PPTXContent {
+  title: string;
+  subtitle: string;
+  content: string;
+  type: 'cover' | 'section' | 'data' | 'chart' | 'summary' | 'recommendation';
+  data?: any;
+}

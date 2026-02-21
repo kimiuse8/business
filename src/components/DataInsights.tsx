@@ -1,13 +1,16 @@
-import { BarChart3, TrendingUp, Hash, Calendar, Lightbulb } from 'lucide-react';
+import { BarChart3, TrendingUp, Hash, Calendar, Lightbulb, ArrowRight } from 'lucide-react';
 import type { AnalysisResult, DataInsight } from '@/types';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { Button } from '@/components/ui/button';
 
 interface DataInsightsProps {
   analysis: AnalysisResult;
+  onViewFullDashboard?: () => void;
+  onViewAdvancedDashboard?: () => void;
 }
 
-export function DataInsights({ analysis }: DataInsightsProps) {
-  const { summary, insights, recommendations } = analysis;
+export function DataInsights({ analysis, onViewFullDashboard, onViewAdvancedDashboard }: DataInsightsProps) {
+  const { summary, insights, recommendations, qualityMetrics } = analysis;
 
   const getTypeIcon = (type: DataInsight['type']) => {
     switch (type) {
@@ -33,6 +36,28 @@ export function DataInsights({ analysis }: DataInsightsProps) {
 
   return (
     <div className="space-y-6 animate-fadeIn">
+      {/* View Full Dashboard Button */}
+      {onViewFullDashboard && (
+        <Button
+          onClick={onViewFullDashboard}
+          className="w-full bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg flex items-center justify-center gap-2 mb-3"
+        >
+          <span>View Full Dashboard</span>
+          <ArrowRight className="w-4 h-4" />
+        </Button>
+      )}
+
+      {/* View Advanced Dashboard Button */}
+      {onViewAdvancedDashboard && (
+        <Button
+          onClick={onViewAdvancedDashboard}
+          className="w-full bg-blue-600 hover:bg-blue-700 text-white rounded-lg flex items-center justify-center gap-2 mb-3"
+        >
+          <span>🚀 Advanced Dashboard (Interactive)</span>
+          <ArrowRight className="w-4 h-4" />
+        </Button>
+      )}
+
       {/* Summary Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <div className="glass rounded-xl p-4">
@@ -67,6 +92,34 @@ export function DataInsights({ analysis }: DataInsightsProps) {
           <p className="text-2xl font-bold text-white">{summary.textColumns}</p>
         </div>
       </div>
+
+      {/* Data Quality Badges */}
+      {qualityMetrics && (
+        <div className="glass rounded-xl p-4">
+          <div className="grid grid-cols-3 gap-4">
+            <div>
+              <p className="text-xs text-white/50 mb-1">Completeness</p>
+              <p className="text-lg font-bold text-emerald-400">{qualityMetrics.completeness}%</p>
+              <div className="w-full h-1 bg-white/10 rounded-full mt-2 overflow-hidden">
+                <div 
+                  className="h-full bg-emerald-500" 
+                  style={{ width: `${qualityMetrics.completeness}%` }}
+                />
+              </div>
+            </div>
+            <div>
+              <p className="text-xs text-white/50 mb-1">Null Values</p>
+              <p className="text-lg font-bold text-orange-400">{qualityMetrics.nullValues}</p>
+              <p className="text-xs text-white/40 mt-2">Missing</p>
+            </div>
+            <div>
+              <p className="text-xs text-white/50 mb-1">Duplicates</p>
+              <p className="text-lg font-bold text-blue-400">{qualityMetrics.duplicates}</p>
+              <p className="text-xs text-white/40 mt-2">Found</p>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Chart Section */}
       {numericInsights.length > 0 && (

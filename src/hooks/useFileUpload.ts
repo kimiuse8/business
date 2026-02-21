@@ -37,12 +37,16 @@ export function useFileUpload() {
         ? (sorted[sorted.length / 2 - 1] + sorted[sorted.length / 2]) / 2 
         : sorted[Math.floor(sorted.length / 2)];
       
+      const variance = nums.reduce((sum, val) => sum + Math.pow(val - mean, 2), 0) / nums.length;
+      const stdDev = Math.sqrt(variance);
+      
       return {
         min: Math.min(...nums),
         max: Math.max(...nums),
         mean: Math.round(mean * 100) / 100,
         median: Math.round(median * 100) / 100,
         sum: Math.round(sum * 100) / 100,
+        stdDev: Math.round(stdDev * 100) / 100,
         count: nonNullValues.length,
         uniqueCount: uniqueValues.length
       };
@@ -54,17 +58,38 @@ export function useFileUpload() {
     };
   };
 
+  const calculateDistribution = (values: any[]): Array<{ value: any; count: number; percentage: number }> => {
+    const nonNullValues = values.filter(v => v !== null && v !== undefined && v !== '');
+    const distribution = new Map<any, number>();
+    
+    nonNullValues.forEach(v => {
+      distribution.set(v, (distribution.get(v) || 0) + 1);
+    });
+    
+    const sorted = Array.from(distribution.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 10);
+    
+    return sorted.map(([value, count]) => ({
+      value,
+      count,
+      percentage: Math.round((count / nonNullValues.length) * 100)
+    }));
+  };
+
   const analyzeData = (data: any[], headers: string[]): AnalysisResult => {
     const insights: DataInsight[] = headers.map(header => {
       const values = data.map(row => row[header]);
       const type = detectColumnType(values);
       const stats = calculateStats(values, type);
+      const distribution = calculateDistribution(values);
       
       return {
         columnName: header,
         type,
         stats,
-        sampleValues: values.slice(0, 5)
+        sampleValues: values.slice(0, 5),
+        distribution
       };
     });
 
@@ -72,9 +97,82 @@ export function useFileUpload() {
     const textColumns = insights.filter(i => i.type === 'text').length;
     const dateColumns = insights.filter(i => i.type === 'date').length;
 
+    // Calculate correlations between numeric columns
+    const numericInsights = insights.filter(i => i.type === 'numeric');
+    const correlations: Array<{ col1: string; col2: string; correlation: number }> = [];
+    
+    if (numericInsights.length > 1) {
+      for (let i = 0; i < numericInsights.length; i++) {
+        for (let j = i + 1; j < numericInsights.length; j++) {
+          const col1 = numericInsights[i];
+          const col2 = numericInsights[j];
+          const values1 = data.map(row => Number(row[col1.columnName])).filter(v => !isNaN(v));
+          const values2 = data.map(row => Number(row[col2.columnName])).filter(v => !isNaN(v));
+          
+          if (values1.length > 0 && values2.length > 0) {
+            const mean1 = values1.reduce((a, b) => a + b, 0) / values1.length;
+            const mean2 = values2.reduce((a, b) => a + b, 0) / values2.length;
+            
+            let covariance = 0;
+            let variance1 = 0;
+            let variance2 = 0;
+            
+            for (let k = 0; k < values1.length && k < values2.length; k++) {
+              covariance += (values1[k] - mean1) * (values2[k] - mean2);
+              variance1 += Math.pow(values1[k] - mean1, 2);
+              variance2 += Math.pow(values2[k] - mean2, 2);
+            }
+            
+            const correlation = covariance / Math.sqrt(variance1 * variance2);
+            if (Math.abs(correlation) > 0.3) {
+              correlations.push({
+                col1: col1.columnName,
+                col2: col2.columnName,
+                correlation: Math.round(correlation * 100) / 100
+              });
+            }
+          }
+        }
+      }
+    }
+
+    // Calculate top categories for text columns
+    const topCategories: Array<{ column: string; values: Array<{ value: any; count: number }> }> = [];
+    const textInsights = insights.filter(i => i.type === 'text');
+    
+    textInsights.slice(0, 3).forEach(insight => {
+      const distribution = insight.distribution?.slice(0, 5) || [];
+      if (distribution.length > 0) {
+        topCategories.push({
+          column: insight.columnName,
+          values: distribution.map(d => ({ value: d.value, count: d.count }))
+        });
+      }
+    });
+
+    // Calculate data quality metrics
+    let totalNulls = 0;
+    let duplicateRows = 0;
+    
+    headers.forEach(header => {
+      data.forEach(row => {
+        if (row[header] === null || row[header] === undefined || row[header] === '') {
+          totalNulls++;
+        }
+      });
+    });
+
+    const uniqueRows = new Set(data.map(row => JSON.stringify(row)));
+    duplicateRows = data.length - uniqueRows.size;
+
+    const qualityMetrics = {
+      completeness: Math.round(((data.length * headers.length - totalNulls) / (data.length * headers.length)) * 100),
+      duplicates: duplicateRows,
+      nullValues: totalNulls
+    };
+
     const recommendations: string[] = [];
     
-    const numericInsights = insights.filter(i => i.type === 'numeric');
     if (numericInsights.length > 0) {
       recommendations.push(`Found ${numericInsights.length} numeric columns suitable for statistical analysis and charting.`);
     }
@@ -88,6 +186,14 @@ export function useFileUpload() {
       recommendations.push(`Columns like "${highCardinalityCols[0].columnName}" have high uniqueness - may be suitable as identifiers.`);
     }
 
+    if (qualityMetrics.completeness < 90) {
+      recommendations.push(`Data quality: ${qualityMetrics.completeness}% complete. Consider handling missing values.`);
+    }
+
+    if (correlations.length > 0) {
+      recommendations.push(`Found ${correlations.length} strong correlations between columns. These may be good indicators for predictive modeling.`);
+    }
+
     return {
       insights,
       summary: {
@@ -97,7 +203,10 @@ export function useFileUpload() {
         textColumns,
         dateColumns
       },
-      recommendations
+      recommendations,
+      correlations: correlations.length > 0 ? correlations : undefined,
+      topCategories: topCategories.length > 0 ? topCategories : undefined,
+      qualityMetrics
     };
   };
 

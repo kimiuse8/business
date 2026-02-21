@@ -29,3 +29,32 @@ Structure:
   tailwind.config.js   Configures Tailwind's theme, plugins, etc.
   vite.config.ts       Main build and dev server settings for Vite
   postcss.config.js    Config file for CSS post-processing tools
+
+## 👨‍💻 About the Owner
+
+**Real Shetty** - Full-Stack Developer | AI & Data Analytics Specialist
+
+### 📱 Connect & Follow
+
+- **GitHub**: [github.com/real-shetty](https://github.com/real-shetty)
+- **LinkedIn**: [linkedin.com/in/real-shetty](https://linkedin.com/in/real-shetty)
+- **Instagram**: [@real_shetty](https://instagram.com/real_shetty)
+- **Portfolio**: [real-shetty.vercel.app](https://real-shetty.vercel.app)
+
+### 🛠️ Technical Expertise
+
+This advanced business analytics platform demonstrates expertise in:
+- **Frontend**: React, TypeScript, Tailwind CSS
+- **Data Visualization**: Recharts, interactive dashboards
+- **AI & Analysis**: Intelligent insights generation
+- **PPTX Generation**: Professional report automation
+- **Full-Stack Development**: End-to-end application architecture
+
+### 📧 Get in Touch
+
+For collaboration, inquiries, or support, reach out through:
+- LinkedIn messages
+- GitHub discussions
+- Portfolio contact form
+
+---
